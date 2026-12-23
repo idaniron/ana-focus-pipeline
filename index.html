@@ -402,9 +402,9 @@
 
   <!-- Minimal provenance footer -->
   <div class="meta-strip">
-    <span><strong>אימון:</strong> חד-פעמי על GPU (TAU · 30 Epochs · augv2)</span>
+    <span><strong>אימון מראש (GPU):</strong> 2 הרצות מלאות · Baseline מול augv2 (30 Epochs כ"א)</span>
     <span><strong>משקולות:</strong> <code>models/final.pt</code> (מחוץ לגיט)</span>
-    <span><strong>ריצה במעבדה:</strong> 100% אופליין על CPU מקומי</span>
+    <span><strong>ריצה במעבדה:</strong> הסקה (Inference) 100% אופליין על CPU</span>
   </div>
 </div>
 
@@ -493,7 +493,7 @@ const STEPS = [
     ],
     deep: [
       "נרמול אחוזונים (1%-99%) מגדיל עמידות להבדלי בהירות ורוויה בין מיקרוסקופים ומעבדות שונות.",
-      "המשקולות הסופיות (models/final.pt, גרסת augv2) אומנו על GPU ב-TAU במשך 30 Epochs עם label smoothing=0.1 והגברת Scale/Shift.",
+      "המשקולות הסופיות (models/final.pt, גרסת augv2) נבחרו אחרי השוואה בין שני אימונים מלאים על GPU ב-TAU (Baseline מול augv2, כל אחד 30 Epochs, label smoothing=0.1). עקומת הולידציה התכנסה ב-Epoch 23.",
       "מחלקים את ה-logits בטמפרטורה T=0.98 לפני Softmax - ערך שכיילנו כדי למזער NLL על תאי הולידציה ולמנוע ביטחון-יתר.",
       "שליחת כל התאים ב-Batch יחיד בתוך torch.inference_mode() מקצרת משמעותית תקורות CPU לעומת ריצה תא-תא."
     ],
