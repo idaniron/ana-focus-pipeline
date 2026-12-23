@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ANA Focus - Pipeline Flowchart</title>
+<style>
+  :root {
+    --bg: #070D14;
+    --card: #0E1824;
+    --card-hover: #122232;
+    --border: #1C3448;
+    --text-h: #F0FAFD;
+    --text: #DCEBF2;
+    --muted: #8DA8BA;
+    --emerald: #34F5A8;
+    --blue: #56B4E9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(ellipse 75% 45% at 25% 0%, rgba(52,245,168,0.10), transparent 60%),
+      radial-gradient(ellipse 65% 40% at 80% 10%, rgba(86,180,233,0.09), transparent 56%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Arial, sans-serif;
+    min-height: 100vh;
+    padding: 28px 24px 48px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  /* Minimal clean header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 34px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; direction: ltr; }
+  .brand span { font-size: 22px; font-weight: 800; color: var(--emerald); }
+  .hdr-text h1 { font-size: 24px; color: var(--text-h); font-weight: 700; }
+  .hdr-text p { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+  /* Clean phase labels */
+  .phase-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 0 4px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .phase-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* Flowchart rows with REAL visible arrows */
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 44px 1fr 44px 1fr 44px 1fr;
+    align-items: center;
+    gap: 0;
+  }
+  .arrow-h {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--emerald);
+    font-size: 26px;
+    font-weight: 700;
+    user-select: none;
+  }
+  .arrow-h.blue { color: var(--blue); }
+
+  .turn-connector {
+    display: grid;
+    grid-template-columns: 1fr 44px 1fr 44px 1fr 44px 1fr;
+    height: 62px;
+    align-items: center;
+  }
+  .turn-down {
+    grid-column: 7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--blue);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .turn-hint {
+    grid-column: 1 / 7;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* Minimal, airy step node */
+  .node {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 18px;
+    min-height: 132px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.34);
+  }
+  .node:hover {
+    transform: translateY(-3px);
+    background: var(--card-hover);
+    border-color: var(--emerald);
+    box-shadow: 0 14px 32px rgba(0,0,0,0.45), 0 0 20px rgba(52,245,168,0.18);
+  }
+  .node.ai-node { border-color: rgba(86,180,233,0.48); }
+  .node.ai-node:hover {
+    border-color: var(--blue);
+    box-shadow: 0 14px 32px rgba(0,0,0,0.45), 0 0 20px rgba(86,180,233,0.22);
+  }
+  .node-num {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px;
+    background: rgba(52,245,168,0.15); color: var(--emerald);
+    border: 1.5px solid rgba(52,245,168,0.5);
+  }
+  .node.ai-node .node-num {
+    background: rgba(86,180,233,0.15); color: var(--blue);
+    border-color: rgba(86,180,233,0.5);
+  }
+  .node-title { font-size: 17px; font-weight: 700; color: var(--text-h); line-height: 1.25; }
+  .node-sub { font-size: 12.5px; color: var(--muted); }
+
+  /* Subtle bottom architecture bar */
+  .meta-strip {
+    margin-top: 34px;
+    display: flex;
+    justify-content: center;
+    gap: 26px;
+    flex-wrap: wrap;
+    padding: 14px 20px;
+    border-radius: 14px;
+    background: rgba(14,24,36,0.75);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .meta-strip strong { color: var(--text-h); }
+
+  /* Clean Modal Drawer (opens ONLY on click!) */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 8, 13, 0.78);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: min(680px, 100%);
+    max-height: 88vh;
+    overflow-y: auto;
+    background: #0B141E;
+    border: 1.5px solid var(--emerald);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.65), 0 0 36px rgba(52,245,168,0.14);
+    animation: popIn 0.16s ease;
+  }
+  .modal.ai { border-color: var(--blue); box-shadow: 0 24px 64px rgba(0,0,0,0.65), 0 0 36px rgba(86,180,233,0.16); }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+
+  .m-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 18px;
+  }
+  .m-head h2 { font-size: 23px; color: var(--text-h); }
+  .m-fn {
+    font-family: Consolas, monospace; font-size: 12px; color: var(--emerald);
+    margin-top: 4px; direction: ltr; display: inline-block;
+  }
+  .modal.ai .m-fn { color: var(--blue); }
+  .close-btn {
+    background: var(--card-hover); color: var(--text); border: 1px solid var(--border);
+    width: 34px; height: 34px; border-radius: 50%; font-size: 16px; cursor: pointer;
+    flex-shrink: 0;
+  }
+  .close-btn:hover { border-color: var(--emerald); color: var(--emerald); }
+
+  .m-list { list-style: none; display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+  .m-list li {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-right: 4px solid var(--emerald);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 15px;
+    line-height: 1.5;
+    position: relative;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .m-list li.has-deep { cursor: help; }
+  .m-list li.has-deep:hover { background: #101E2E; border-color: var(--emerald); }
+  .modal.ai .m-list li.has-deep:hover { border-color: var(--blue); }
+  .sub-hint {
+    display: inline-block;
+    margin-right: 6px;
+    font-size: 11px;
+    color: var(--muted);
+    opacity: 0.78;
+    border-bottom: 1px dotted var(--muted);
+  }
+  .sub-deep-box {
+    display: none;
+    margin-top: 8px;
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: rgba(52,245,168,0.08);
+    border: 1px solid rgba(52,245,168,0.32);
+    font-size: 12.8px;
+    line-height: 1.48;
+    color: var(--text);
+  }
+  .modal.ai .sub-deep-box {
+    background: rgba(86,180,233,0.09);
+    border-color: rgba(86,180,233,0.36);
+  }
+  .m-list li.has-deep:hover .sub-deep-box,
+  .m-list li.has-deep.open .sub-deep-box { display: block; animation: popIn 0.14s ease; }
+  .modal.ai .m-list li { border-right-color: var(--blue); }
+  .m-list code {
+    background: rgba(86,180,233,0.14); color: var(--blue);
+    padding: 1px 6px; border-radius: 5px; font-family: Consolas, monospace; font-size: 13px;
+    direction: ltr; display: inline-block;
+  }
+
+  .qa-card {
+    background: rgba(86,180,233,0.08);
+    border: 1px solid rgba(86,180,233,0.34);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.55;
+    margin-bottom: 18px;
+  }
+  .qa-card strong { color: var(--blue); display: block; margin-bottom: 4px; }
+
+  /* Optional interactive widget inside modal (Steps 2 & 6) */
+  .sim-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+  }
+  .sim-slider { display: flex; align-items: center; gap: 10px; margin: 8px 0 10px; }
+  .sim-slider input { flex: 1; accent-color: var(--blue); }
+  .sim-cells { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .sc {
+    padding: 6px 2px; border-radius: 7px; text-align: center;
+    font-size: 12px; font-weight: 700; border: 1px solid transparent;
+  }
+  .sc.on { background: rgba(52,245,168,0.16); border-color: var(--emerald); color: var(--emerald); }
+  .sc.off { background: rgba(100,116,139,0.12); border-color: #334155; color: #94A3B8; opacity: 0.65; }
+
+  .m-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .nav-btn {
+    background: var(--card-hover); color: var(--text-h); border: 1px solid var(--border);
+    border-radius: 999px; padding: 8px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .nav-btn:hover { border-color: var(--emerald); color: var(--emerald); }
+  .nav-btn.primary {
+    background: linear-gradient(135deg, #16B886, var(--emerald));
+    color: #041410; border-color: var(--emerald);
+  }
+
+  @media (max-width: 860px) {
+    body { padding: 16px 14px 36px; }
+    header { margin-bottom: 22px; gap: 10px; }
+    .hdr-text h1 { font-size: 20px; }
+    .row { grid-template-columns: 1fr; gap: 8px; direction: rtl !important; }
+    .arrow-h { font-size: 22px; height: 22px; transform: rotate(-90deg); }
+    .arrow-h.blue { transform: rotate(90deg); }
+    .turn-connector { display: flex; justify-content: center; height: 34px; margin: 4px 0; }
+    .turn-hint { display: none; }
+    .turn-down { font-size: 22px; }
+    .node { min-height: 98px; padding: 15px 14px; }
+    .modal-bg { padding: 10px; align-items: flex-end; }
+    .modal {
+      width: 100%;
+      max-height: 90vh;
+      border-radius: 20px 20px 14px 14px;
+      padding: 20px 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .m-head h2 { font-size: 19px; }
+    .otsu-grid { grid-template-columns: 1fr !important; }
+    .sim-cells { grid-template-columns: repeat(4, 1fr); }
+    .meta-strip { flex-direction: column; gap: 8px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="hdr-text">
+      <h1>תהליך הניתוח במערכת - מפת זרימה</h1>
+      <p>לחצו על כל שלב כדי לפתוח הסבר מפורט, המחשה ותשובה לשאלות נפוצות</p>
+    </div>
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 68 68">
+        <g fill="none" stroke="#34F5A8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 22 V12 Q8 8 12 8 H22"/><path d="M46 60 H56 Q60 60 60 56 V46"/>
+        </g>
+        <circle cx="34" cy="34" r="20" fill="none" stroke="#E8FAF3" stroke-width="3.6"/>
+        <circle cx="36" cy="32" r="9.5" fill="none" stroke="#E8FAF3" stroke-width="3"/>
+        <circle cx="36" cy="32" r="3.6" fill="#34F5A8"/>
+      </svg>
+      <span>ANA Focus</span>
+    </div>
+  </header>
+
+  <!-- Row 1: Classic Image Processing (Right -> Left) -->
+  <div class="phase-label">
+    <span class="phase-dot" style="background:var(--emerald)"></span>
+    חלק א׳ · עיבוד תמונה קלאסי וסינון איכות (לפני ה-AI)
+  </div>
+  <div class="row">
+    <div class="node" onclick="openStep(0)">
+      <span class="node-num">1</span>
+      <div class="node-title">טעינת התמונה</div>
+      <div class="node-sub">8/16-bit · ערוץ ירוק בלבד</div>
+    </div>
+    <div class="arrow-h">←</div>
+    <div class="node" onclick="openStep(1)">
+      <span class="node-num">2</span>
+      <div class="node-title">סגמנטציה</div>
+      <div class="node-sub">Otsu + Hysteresis + Watershed</div>
+    </div>
+    <div class="arrow-h">←</div>
+    <div class="node" onclick="openStep(2)">
+      <span class="node-num">3</span>
+      <div class="node-title">חיתוך ומדידות</div>
+      <div class="node-sub">5 מדדי איכות לפני נרמול</div>
+    </div>
+    <div class="arrow-h">←</div>
+    <div class="node" onclick="openStep(3)">
+      <span class="node-num">4</span>
+      <div class="node-title">ספי כשירות</div>
+      <div class="node-sub">סינון תאים תקינים (pending)</div>
+    </div>
+  </div>
+
+  <!-- Clean directional connector down from Step 4 to Step 5 -->
+  <div class="turn-connector">
+    <div class="turn-hint">רק תאים שעברו את בדיקת האיכות ממשיכים לרשת הנוירונים</div>
+    <div class="turn-down">↓</div>
+  </div>
+
+  <!-- Row 2: AI & Results (Left -> Right, natural snake flow!) -->
+  <div class="phase-label" style="justify-content:flex-end;">
+    חלק ב׳ · סיווג AI, כיול והצגת התוצאה
+    <span class="phase-dot" style="background:var(--blue)"></span>
+  </div>
+  <div class="row" style="direction:ltr;">
+    <div class="node ai-node" onclick="openStep(4)">
+      <span class="node-num">5</span>
+      <div class="node-title">סיווג תאים</div>
+      <div class="node-sub">ResNet-18 · 128×128</div>
+    </div>
+    <div class="arrow-h blue">→</div>
+    <div class="node ai-node" onclick="openStep(5)">
+      <span class="node-num">6</span>
+      <div class="node-title">סינון ביטחון</div>
+      <div class="node-sub">סף נעול: 0.70</div>
+    </div>
+    <div class="arrow-h blue">→</div>
+    <div class="node ai-node" onclick="openStep(6)">
+      <span class="node-num">7</span>
+      <div class="node-title">אגרגציה ועקביות</div>
+      <div class="node-sub">סיכום דפוס + בקרה שלילית</div>
+    </div>
+    <div class="arrow-h blue">→</div>
+    <div class="node ai-node" onclick="openStep(7)">
+      <span class="node-num">8</span>
+      <div class="node-title">ממשק ודוח PDF</div>
+      <div class="node-sub">Overlay · Grad-CAM · חתימה</div>
+    </div>
+  </div>
+
+  <!-- Minimal provenance footer -->
+  <div class="meta-strip">
+    <span><strong>אימון:</strong> חד-פעמי על GPU (TAU · 30 Epochs · augv2)</span>
+    <span><strong>משקולות:</strong> <code>models/final.pt</code> (מחוץ לגיט)</span>
+    <span><strong>ריצה במעבדה:</strong> 100% אופליין על CPU מקומי</span>
+  </div>
+</div>
+
+<!-- Clean Modal (opens only when clicking a step!) -->
+<div class="modal-bg" id="modal-bg" onclick="if(event.target===this) closeModal()">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script>
+const STEPS = [
+  {
+    n: 1, ai: false, fn: "load_image()", title: "טעינת התמונה",
+    bullets: [
+      "המערכת מקבלת תמונת מיקרוסקופ בפורמט <code>PNG / JPG / TIFF / BMP</code> ושומרת על הרזולוציה המקורית.",
+      "שמירה מלאה של עומק הדגימה - <strong>8-bit או 16-bit</strong> - ללא איבוד מידע בעוצמות החלשות.",
+      "בידוד <strong>הערוץ הירוק (G)</strong> מתוך תמונת RGB, שבו מרוכז האות הפלואורסצנטי (FITC).",
+      "הסרת Metadata של המצלמה כך שההחלטה מבוססת אך ורק על הפיקסלים."
+    ],
+    deep: [
+      "עבודה ברזולוציה מלאה מונעת איבוד של פיקסלים עדינים בדפוסים מנוקדים וצנטרומר.",
+      "במצלמות מעבדה מתקדמות נשמרות תמונות 16-bit (0-65,535 רמות אפור). שמירת הטווח המקורי מונעת חיתוך שגוי של אות חלש.",
+      "נורות FITC פולטות בעיקר סביב 519nm (ירוק). שימוש ב-G בלבד משמר אות נקי בלי רעש תרמי מ-R ו-B.",
+      "כך נמנעת תלות בהגדרות מצלמה, סוג מיקרוסקופ או שמות קבצים בעת ההסקה."
+    ],
+    q: "שיקול תכנוני: מדוע לבודד את הערוץ הירוק בלבד?",
+    a: "בצביעת FITC אות הפלואורסצנציה נמדד באורך הגל הירוק. המרה משוקללת ל-Grayscale מערבת רעש מערוצים אחרים ופוגעת ביחס האות-לרעש של התאים."
+  },
+  {
+    n: 2, ai: false, fn: "segment_cells()", title: "סגמנטציה - איתור תאים",
+    bullets: [
+      "סינון רעשים עדין בעזרת טשטוש גאוסי (<code>sigma = 1.5</code>) לפני קביעת הסף.",
+      "<code>Otsu + Hysteresis Threshold</code> - זיהוי סף דינמי יחסית לרקע, כך שגם תאים חלשים ליד תאים בהירים מזוהים.",
+      "מילוי חללים פנימיים (<code>binary_fill_holes</code>) כדי לקבל מסיכה שלמה לכל תא.",
+      "הפרדת תאים צמודים בשיטה מתמטית שקופה: <code>Distance Transform + Watershed</code>."
+    ],
+    deep: [
+      "פילטר גאוסי עדין מחליק רעש נקודתי של החיישן בלי לטשטש את גבולות הגרעינים עצמם.",
+      "Otsu מחשב את הסף הגלובלי האופטימלי. Hysteresis מוסיף סף נמוך יחסית לחציון הרקע וסטיית התקן שלו (bg_median, bg_sigma) - כך שרק שוליים חלשים שבאמת מחוברים לגרעין בהיר נשמרים.",
+      "חלק מהדפוסים (כמו מעטפת גרעין או טבעות) יוצרים אזור חשוך במרכז התא. המילוי חל רק על המסיכה הבינארית (mask) כדי שהתא לא יתפצל - פיקסלי התמונה המקוריים לא משתנים בכלל, כך שדפוס הגרעין נשמר ב-100% ל-ResNet-18.",
+      "Distance Transform מחשב לכל פיקסל את מרחקו מהקצה, מאתר שיא מקומי בכל גרעין, ו-Watershed 'מציף' ומפריד את התאים בדיוק בקו המגע ביניהם."
+    ],
+    q: "שיקול תכנוני: מדוע סגמנטציה קלאסית ולא רשת נוירונים?",
+    a: "אלגוריתם קלאסי הוא דטרמיניסטי, מהיר על CPU, ניתן לבקרה מלאה ומאפשר להסביר כל החלטת הפרדה - יתרון מרכזי בסביבה מעבדתית אופליין.",
+    extra: "otsu"
+  },
+  {
+    n: 3, ai: false, fn: "crop_and_measure()", title: "חיתוך ומדידות לפני נרמול",
+    bullets: [
+      "חיתוך חלון ממוקד סביב כל תא (<code>78×78</code>) בהתאם לגבולות המקוריים שלו.",
+      "מדידת <strong>5 מאפייני איכות גולמיים</strong> לפני כל שינוי ניגודיות:",
+      "<code>intensity</code> (עוצמה יחסית לרקע, 0-1) · <code>sharpness</code> (חדות - Laplacian) · <code>saturation</code> (רוויית פיקסלים) · <code>area</code> (שטח) · <code>border</code> (מגע בגבול)."
+    ],
+    deep: [
+      "השמירה על יחס ממדים אחיד מונעת עיוות צורה של התא לפני שלב הנרמול והסיווג.",
+      "מדידות על תמונה מנורמלת היו מסתירות פגמים פיזיקליים (תא חשוך היה נראה בהיר, ותא שרוף היה מאבד את המדד הגולמי שלו).",
+      "intensity מנורמל לטווח החיישן (255/65535); sharpness נמדד כשונות ה-Laplacian בסולם 8-bit קבוע; saturation בודק כמה פיקסלים הגיעו ל-99% ומעלה."
+    ],
+    q: "שיקול תכנוני: מדוע מתבצעות המדידות לפני הנרמול?",
+    a: "נרמול ניגודיות מגביר גם אות חלש מאוד לרמה שנראית בהירה. מדידה על הפיקסלים הגולמיים שומרת על הבחנה אמינה בין תא חיובי, חלש או רווי."
+  },
+  {
+    n: 4, ai: false, fn: "check_cell()", title: "ספי כשירות ועוצמה",
+    bullets: [
+      "סינון שיטתי ב-5 שלבים לפני שליחה למודל (<code>src/infer.py</code>):<br/>" +
+      "1. <code>border</code> - תא שנקטע בגבול התמונה<br/>" +
+      "2. <code>size</code> - שטח מחוץ לטווח התקין<br/>" +
+      "3. <code>saturated</code> - עודף פיקסלים רוויים/שרופים<br/>" +
+      "4. <code>weak</code> - עוצמה מתחת לסף (<em>מול סף הבקרה השלילית 0.066 → Negative AC-0</em>)<br/>" +
+      "5. <code>blur</code> - חדות נמוכה (תא מחוץ לפוקוס)",
+      "רק תאים שעברו את כל בדיקות האיכות (<code>pending</code>) מועברים לסיווג הדפוס."
+    ],
+    deep: [
+      "כל בדיקה שנכשלת מסתיימת מיד ב-return עם תווית סיבה מפורשת (border / size / saturated / weak / blur), מה שמאפשר שקיפות מלאה בדוח ה-PDF וב-UI.",
+      "הסינון חוסך זמן CPU על ResNet-18 וגם מונע הכנסת רעש אופטי להצבעה ברמת התמונה."
+    ],
+    q: "שיקול תכנוני: מדוע בודקים עוצמה (weak) לפני חדות (blur)?",
+    a: "שונות ה-Laplacian גדלה ביחס לריבוע העוצמה (intensity²). בדיקת עוצמה לפני חדות מונעת סיווג שגוי של תאים שליליים וחשוכים כתאים מטושטשים."
+  },
+  {
+    n: 5, ai: true, fn: "classify_cells()", title: "סיווג תאים (ResNet-18)",
+    bullets: [
+      "<code>normalize_crop</code> מתאים כל תא <code>pending</code> לקלט <strong>128×128</strong> עם נרמול אחוזונים (1%-99%).",
+      "סיווג בארכיטקטורת <strong>ResNet-18</strong> (PyTorch / <code>timm</code>) שעברה Fine-tuning על תאי HEp-2.",
+      "כיול טמפרטורה (<code>T = 0.98</code>) להתאמת פלט הרשת להסתברויות אמינות.",
+      "הרצה מקומית ב-Batch יחיד על CPU: כ-<strong>9-10ms לתא</strong> (תמונת מעבדה של 300-400 תאים ב-~7-10 שניות)."
+    ],
+    deep: [
+      "נרמול אחוזונים (1%-99%) מגדיל עמידות להבדלי בהירות ורוויה בין מיקרוסקופים ומעבדות שונות.",
+      "המשקולות הסופיות (models/final.pt, גרסת augv2) אומנו על GPU ב-TAU במשך 30 Epochs עם label smoothing=0.1 והגברת Scale/Shift.",
+      "מחלקים את ה-logits בטמפרטורה T=0.98 לפני Softmax - ערך שכיילנו כדי למזער NLL על תאי הולידציה ולמנוע ביטחון-יתר.",
+      "שליחת כל התאים ב-Batch יחיד בתוך torch.inference_mode() מקצרת משמעותית תקורות CPU לעומת ריצה תא-תא."
+    ],
+    q: "שיקול תכנוני: מדוע נבחרה ארכיטקטורת ResNet-18?",
+    a: "שילוב מאוזן בין כושר הכללה גבוה (Residual Connections) למשקל קל (44.8MB) שמאפשר הסקה מהירה ואופליין על מחשב מעבדה ללא GPU."
+  },
+  {
+    n: 6, ai: true, fn: "filter_by_confidence()", title: "סינון לפי רמת ביטחון",
+    bullets: [
+      "ההסתברות המובילה של כל תא מושווית לסף ביטחון שנקבע מראש על קבוצת ה-Validation.",
+      "תאים מתחת לסף מסומנים כ-<code>Low confidence</code> ואינם נכנסים להכרעה.",
+      "בגרסה הסופית הנעולה (<code>augv2</code>) הסף הוא <strong>0.70</strong> - איזון בין דיוק לכיסוי (84.5% דיוק ברמת התא ב-52% כיסוי)."
+    ],
+    deep: [
+      "הבדיקה נעשית על ההסתברות המקסימלית (max softmax probability) אחרי כיול הטמפרטורה T=0.98.",
+      "עקרון מפתח במערכות סקר: עדיף להימנע מהחלטה על תא עמום ולהחזירו לבדיקת מאבחן מאשר להציג סיווג שגוי בביטחון.",
+      "ספים גבוהים יותר (כמו 0.75) לא שיפרו את הדיוק ברמת התמונה אך פגעו בכיסוי, ולכן 0.70 נבחר וננעל לפני פתיחת ה-Test."
+    ],
+    q: "שיקול תכנוני: מה ההבדל בין פסילת איכות לסינון ביטחון?",
+    a: "פסילת איכות מבוססת על פיזיקה של התמונה (גבול, גודל, רוויה, טשטוש) עוד לפני ה-AI; סינון ביטחון מטפל בתאים תקינים שבהם המודל מזהה עמימות בין דפוסים.",
+    extra: "sim"
+  },
+  {
+    n: 7, ai: true, fn: "aggregate()", title: "אגרגציה + בקרת עקביות",
+    bullets: [
+      "מינימום <strong>5 תאים חיוביים</strong> נדרש כדי להפיק הצעת דפוס ברמת התמונה.",
+      "דפוס מוביל: <strong>≥ 45%</strong> מהתאים החיוביים · אינדיקציה לדפוס משולב (משני): <strong>≥ 25%</strong>.",
+      "<strong>מדיניות 3 מדרגות לבקרה שלילית (AC-0):</strong> ≥75% שליליים → <code>Negative (AC-0)</code> · מעל 50% או <code>שליליים &gt; חיוביים</code> → התרעת <em>May be negative</em> לבדיקה ידנית."
+    ],
+    deep: [
+      "מונע קביעה מתמונה עם 1-2 תאים אקראיים - במקרה כזה מוחזר סטטוס not_enough_cells.",
+      "תאי Negative (AC-0) נספרים תחת Counted אבל אינם משתתפים בהכרעת הדפוס המוביל או המשני כדי לא ליצור 'דפוס משולב' מדומה.",
+      "בדיקת ANA היא בדיקת סקר: התרעת ביניים (Borderline) מקטינה גם סיכון ל-False Negative וגם סיכון ל-False Positive."
+    ],
+    q: "שיקול תכנוני: מדוע אגרגציה ברמת התא ולא סיווג ישיר של התמונה המלאה?",
+    a: "ספירה ברמת התא מעניקה שקיפות מלאה למאבחן: ניתן לראות בדיוק אילו תאים תרמו לכל דפוס, לזהות דפוסים משולבים ולהפחית החלטות קופסה שחורה."
+  },
+  {
+    n: 8, ai: true, fn: "app/app.py", title: "ממשק UI, Grad-CAM ו-PDF",
+    bullets: [
+      "תצוגת <strong>Overlay אינטראקטיבית</strong> עם סינון לפי דפוס בלחיצה ובידוד דפוס בודד בלחיצה כפולה.",
+      "לחיצה על כל תא פותחת חלון בדיקה הכולל את חיתוך התא, התפלגות ההסתברויות ומפת <strong>Grad-CAM</strong>.",
+      "הזנת הערות מאבחן וייצוא <strong>דוח PDF 300-DPI</strong> חתום ב-<code>SHA-256</code> (כולל תמונה מקורית לצד מסווגת).",
+      "עבודה בבאלק (Batch) עם טעינת רקע (Prefetch) וייצוא כל דוחות ה-PDF בקובץ ZIP אחד."
+    ],
+    deep: [
+      "הצבעים נבחרו מפלטת Okabe-Ito הידידותית לעיוורון צבעים, עם בידוד מלא בין תאים מסווגים לפסולים.",
+      "מפת ה-Grad-CAM מחושבת משכבת הקונבולוציה האחרונה של ResNet-18 - נקודתית לתא שנבחר בלבד כדי לשמור על מהירות.",
+      "חתימת SHA-256 קושרת קריפטוגרפית את נתוני התמונה, ספירות התאים, שם המאבחן, ההערות וחותמת הזמן ב-UTC.",
+      "Thread רקע יחיד מכין מראש את 2 השקופיות הבאות בבאלק, כך שהמעבר לשקופית הבאה הוא מיידי."
+    ],
+    q: "שיקול תכנוני: מה תפקידה של מפת Grad-CAM בממשק?",
+    a: "Grad-CAM ממחישה אילו אזורים בתא השפיעו ביותר על ציון הרשת - כלי שקיפות ובקרה המסייע למומחה להעריך את ההצעה לפני קבלת החלטה."
+  }
+];
+
+const SIM_CONFS = [0.96, 0.92, 0.88, 0.84, 0.79, 0.76, 0.73, 0.71, 0.68, 0.64, 0.59, 0.53];
+let activeIdx = 0;
+
+function renderExtra(type) {
+  if (type === "otsu") {
+    return `<div class="sim-box">
+      <div style="font-size:13.5px;font-weight:700;color:var(--text-h);margin-bottom:4px;">בדיקת פיקסל חיה - Otsu + Hysteresis (שלב 2)</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">הזיזו את הסמן על התמונה (גרעין, שוליים, רעש מבודד או רקע) כדי לראות בזמן אמת מה נספר ומה נמחק</div>
+      <div class="otsu-grid" style="display:grid;grid-template-columns:1.1fr 1fr;gap:14px;align-items:center;">
+        <svg id="otsu-svg" viewBox="0 0 260 176" width="100%" style="background:#070D14;border:1.5px solid #1C3448;border-radius:12px;cursor:crosshair;touch-action:none;">
+          <rect width="260" height="176" fill="#070D14"/>
+          <!-- Dim background noise pixels -->
+          <circle cx="34" cy="40" r="11" fill="rgba(100,116,139,0.22)" stroke="#64748B" stroke-width="1.2"/>
+          <text x="34" y="44" fill="#94A3B8" font-size="9" text-anchor="middle" font-family="Segoe UI">45</text>
+          <!-- Isolated dim spot (above low threshold 105, NOT touching nucleus -> DROPPED!) -->
+          <circle cx="222" cy="36" r="15" fill="rgba(230,159,0,0.20)" stroke="#E69F00" stroke-width="1.6" stroke-dasharray="4 2"/>
+          <text x="222" y="40" fill="#FBBF24" font-size="10" font-weight="700" text-anchor="middle" font-family="Segoe UI">125</text>
+          <!-- Outer dim ring connected to nucleus (Hysteresis keeps it!) -->
+          <ellipse cx="122" cy="96" rx="82" ry="48" fill="rgba(86,180,233,0.19)" stroke="#56B4E9" stroke-width="2.2" stroke-dasharray="6 4"/>
+          <!-- Inner bright nucleus (Otsu high threshold) -->
+          <ellipse cx="122" cy="96" rx="44" ry="26" fill="rgba(52,245,168,0.34)" stroke="#34F5A8" stroke-width="2.6"/>
+          <!-- Stray dark hole inside nucleus (filled by binary_fill_holes!) -->
+          <circle cx="144" cy="88" r="8" fill="#070D14" stroke="#F0FAFD" stroke-width="1.4" stroke-dasharray="3 2"/>
+          <text x="144" y="91" fill="#F0FAFD" font-size="8" font-weight="700" text-anchor="middle" font-family="Segoe UI">12</text>
+          <text x="112" y="102" fill="#F0FAFD" font-size="13" font-weight="700" text-anchor="middle" font-family="Segoe UI">215</text>
+          <text x="61" y="100" fill="#56B4E9" font-size="11.5" font-weight="700" text-anchor="middle" font-family="Segoe UI">105</text>
+          <text x="30" y="162" fill="#8DA8BA" font-size="10" font-family="Segoe UI">רקע · 2</text>
+          <!-- Interactive draggable/hover probe pixel -->
+          <g id="probe-dot" transform="translate(122,96)" style="pointer-events:none;">
+            <circle r="9" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+            <circle r="3" fill="#34F5A8" id="probe-core"/>
+          </g>
+        </svg>
+        <div id="otsu-readout" style="background:#0B141E;border:1.5px solid #34F5A8;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:176px;justify-content:center;">
+          <div style="font-size:11.5px;color:#8DA8BA;font-weight:700;">תוצאת בדיקת פיקסל</div>
+          <div id="pr-val" style="font-size:28px;font-weight:800;color:#34F5A8;font-family:Consolas,monospace;line-height:1.1;">215</div>
+          <div id="pr-zone" style="font-size:14.5px;font-weight:700;color:#F0FAFD;">ליבת גרעין בהירה</div>
+          <div id="pr-status" style="display:inline-flex;align-self:flex-start;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(52,245,168,0.18);color:#34F5A8;border:1px solid #34F5A8;">✓ נספר בוודאות</div>
+          <div id="pr-why" style="font-size:12px;color:#DCEBF2;line-height:1.45;">מעל סף Otsu הגבוה - תא אמיתי שנבחר ללא תנאי.</div>
+        </div>
+      </div>
+    </div>`;
+  }
+  if (type === "sim") {
+    return `<div class="sim-box">
+      <div style="font-size:13px;font-weight:700;color:var(--text-h);">סימולטור חי - הזיזו את סף הביטחון</div>
+      <div class="sim-slider">
+        <span style="font-size:12px;color:var(--muted)">0.50</span>
+        <input type="range" id="s-thr" min="0.50" max="0.95" step="0.05" value="0.70" oninput="updateSim()" />
+        <span style="font-size:12px;color:var(--muted)">0.95</span>
+        <strong id="s-val" style="color:var(--emerald);font-family:Consolas,monospace;min-width:42px;text-align:center;">0.70</strong>
+      </div>
+      <div class="sim-cells" id="s-cells"></div>
+      <div id="s-sum" style="font-size:12.5px;margin-top:8px;text-align:center;color:var(--text);"></div>
+    </div>`;
+  }
+  return "";
+}
+
+function openStep(i) {
+  activeIdx = (i + STEPS.length) % STEPS.length;
+  const s = STEPS[activeIdx];
+  const modal = document.getElementById("modal");
+  modal.className = s.ai ? "modal ai" : "modal";
+  const deepMap = s.deep || [];
+  const listHtml = s.bullets.map((b, idx) => {
+    const extra = deepMap[idx];
+    if (!extra) return `<li>${b}</li>`;
+    return `<li class="has-deep" onclick="this.classList.toggle('open')">${b}<span class="sub-hint">העמקה</span><div class="sub-deep-box">${extra}</div></li>`;
+  }).join("");
+  modal.innerHTML = `
+    <div class="m-head">
+      <div>
+        <h2>שלב ${s.n}: ${s.title}</h2>
+        <span class="m-fn">${s.fn}</span>
+      </div>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <ul class="m-list">${listHtml}</ul>
+    ${renderExtra(s.extra)}
+    <div class="qa-card"><strong>💡 ${s.q}</strong>${s.a}</div>
+    <div class="m-nav">
+      <button class="nav-btn" onclick="openStep(${activeIdx - 1})">◀ שלב קודם</button>
+      <span style="font-size:13px;color:var(--muted);">${s.n} / 8</span>
+      <button class="nav-btn primary" onclick="openStep(${activeIdx + 1})">שלב הבא ▶</button>
+    </div>
+  `;
+  document.getElementById("modal-bg").classList.add("open");
+  if (s.extra === "sim") updateSim();
+  if (s.extra === "otsu") initOtsuProbe();
+}
+
+function initOtsuProbe() {
+  const svg = document.getElementById("otsu-svg");
+  if (!svg) return;
+  const move = (clientX, clientY) => {
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const x = Math.max(8, Math.min(252, loc.x));
+    const y = Math.max(8, Math.min(168, loc.y));
+    document.getElementById("probe-dot").setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+
+    const inHole = Math.hypot(x - 144, y - 88) <= 8;
+    const inCore = ((x - 122) / 44) ** 2 + ((y - 96) / 26) ** 2 <= 1;
+    const inRing = ((x - 122) / 82) ** 2 + ((y - 96) / 48) ** 2 <= 1;
+    const inIso = Math.hypot(x - 222, y - 36) <= 15;
+    const inBg45 = Math.hypot(x - 34, y - 40) <= 11;
+
+    let val, zone, badge, why, col;
+    if (inHole) {
+      val = 12;
+      zone = "פיקסל סורר / חור בתוך הגרעין";
+      badge = "✓ נשמר (מילוי חורים)";
+      why = "כלוא בתוך תא חיובי - binary_fill_holes ממלא רק את המסיכה (גבולות התא) בלי לשנות את פיקסלי התמונה המקוריים, כך שדפוס הגרעין נשמר ב-100% ל-ResNet-18!";
+      col = "#F0FAFD";
+    } else if (inCore) {
+      const d = Math.sqrt(((x - 122) / 44) ** 2 + ((y - 96) / 26) ** 2);
+      val = Math.round(248 - d * 33);
+      zone = "ליבת גרעין בהירה";
+      badge = "✓ נספר בוודאות";
+      why = "מעל סף Otsu הגבוה - פיקסל גרעין מובהק שנכנס לתא.";
+      col = "#34F5A8";
+    } else if (inRing) {
+      const d = Math.sqrt(((x - 122) / 82) ** 2 + ((y - 96) / 48) ** 2);
+      val = Math.round(178 - Math.max(0, d - 0.54) * 155);
+      zone = "שוליים חלשים צמודים לגרעין";
+      badge = "✓ נספר (Hysteresis)";
+      why = "בין הסף הנמוך לגבוה, אך מחובר לפיקסל מעל סף Otsu - לכן נשמר בתוך התא!";
+      col = "#56B4E9";
+    } else if (inIso) {
+      val = 125;
+      zone = "כתם רעש מבודד";
+      badge = "✕ לא נספר";
+      why = "מעל הסף הנמוך, אבל לא צמוד לשום גרעין בהיר - Hysteresis מסנן אותו!";
+      col = "#E69F00";
+    } else if (inBg45) {
+      val = 45;
+      zone = "רקע רועש קל";
+      badge = "✕ לא נספר";
+      why = "מתחת לסף הנמוך - מזוהה כרקע ונמחק.";
+      col = "#94A3B8";
+    } else {
+      val = 2;
+      zone = "רקע חשוך";
+      badge = "✕ לא נספר";
+      why = "פיקסל רקע רגיל - מתחת לסף הנמוך ולכן נמחק.";
+      col = "#94A3B8";
+    }
+
+    document.getElementById("probe-core").setAttribute("fill", col);
+    document.getElementById("otsu-readout").style.borderColor = col;
+    document.getElementById("pr-val").textContent = val;
+    document.getElementById("pr-val").style.color = col;
+    document.getElementById("pr-zone").textContent = zone;
+    const st = document.getElementById("pr-status");
+    st.textContent = badge;
+    st.style.color = col;
+    st.style.borderColor = col;
+    st.style.background = `${col}26`;
+    document.getElementById("pr-why").textContent = why;
+  };
+  svg.addEventListener("pointermove", (e) => move(e.clientX, e.clientY));
+  svg.addEventListener("pointerdown", (e) => move(e.clientX, e.clientY));
+}
+
+function closeModal() {
+  document.getElementById("modal-bg").classList.remove("open");
+}
+
+function updateSim() {
+  const el = document.getElementById("s-thr");
+  if (!el) return;
+  const thr = parseFloat(el.value);
+  document.getElementById("s-val").textContent = thr.toFixed(2);
+  let pass = 0;
+  document.getElementById("s-cells").innerHTML = SIM_CONFS.map((c, idx) => {
+    const ok = c >= thr;
+    if (ok) pass++;
+    return `<div class="sc ${ok ? 'on' : 'off'}">#${idx+1} · ${Math.round(c*100)}%</div>`;
+  }).join("");
+  document.getElementById("s-sum").innerHTML =
+    `<strong style="color:#34F5A8">${pass} נספרים</strong> · <span style="color:#94A3B8">${SIM_CONFS.length-pass} נפסלים</span>`;
+}
+
+document.addEventListener("keydown", (e) => {
+  if (!document.getElementById("modal-bg").classList.contains("open")) return;
+  if (e.key === "Escape") closeModal();
+  if (e.key === "ArrowLeft") openStep(activeIdx + 1);
+  if (e.key === "ArrowRight") openStep(activeIdx - 1);
+});
+</script>
+</body>
+</html>
